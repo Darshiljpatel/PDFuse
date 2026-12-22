@@ -15,6 +15,7 @@ no cloud OCR, and no subscription services are used anywhere in this repository.
 | `pypdf` | `6.9.2` | BSD-3-Clause | Native PDF inspection, lossless page assembly, rotation, export verification |
 | `pypdfium2` | `5.16.0` | Apache-2.0 / BSD-3-Clause | Local PDF page thumbnail rendering via PDFium (avoids AGPL PyMuPDF) |
 | `reportlab` | `5.1.0` | BSD-3-Clause | Synthetic PDF fixture generation for automated tests |
+| `cryptography` | `49.0.0` | Apache-2.0 / BSD-3-Clause | AES-128 PDF password encryption & decryption via `pypdf` |
 | `pytest` | `8.3.3` | MIT | Unit and integration tests |
 | `httpx` | `0.27.2` | BSD-3-Clause | FastAPI `TestClient` transport |
 

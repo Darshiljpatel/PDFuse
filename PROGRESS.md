@@ -65,7 +65,15 @@
 - [x] Verified built `web/dist` contains zero external CDN references and bundles offline Inter Variable `.woff2` fonts
 - [x] Verified all PowerShell launcher/setup/test/check scripts exist & **27 / 27 pytest tests passed**
 
+### Step 6 — Advanced Utilities & Optional Engine Adapters (`2026-12-22`)
+- [x] Watermarks (`POST /projects/{id}/tools/watermark` — translucent angled overlay via `reportlab`, BSD-3-Clause)
+- [x] Metadata removal (`POST /projects/{id}/tools/sanitize-metadata` — strips `/Info` & XMP `/Metadata`)
+- [x] Password protection (`POST /projects/{id}/tools/protect` — AES-128 encryption; passwords never logged or saved)
+- [x] Side-by-side text comparison (`POST /tools/compare` — page-by-page unified diff)
+- [x] Best-effort PDF repair (`POST /tools/repair` — recovers readable pages into a new copy)
+- [x] Headless LibreOffice conversion adapter (`engines/utilities.py` — isolated profile, honest setup error when not installed)
+- [x] Full verification: **30 / 30 pytest tests passed**
+
 ## Next (In Progress)
 
-- [ ] **Step 6** — Advanced release (watermarks, metadata removal, password protect/unlock, best-effort repair, text compare, optional LibreOffice/PDF/A adapters)
 - [ ] **Step 7** — Optional study search (SQLite FTS5 + Ollama local models)

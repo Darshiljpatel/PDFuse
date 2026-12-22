@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+import io
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -52,6 +53,13 @@ from engines.pdf_ops import (
 )
 from engines.ranges import RangeParseError, parse_named_sections, parse_page_ranges
 from engines.submission import check_submission_plan
+from engines.utilities import (
+    apply_watermark_to_writer,
+    compare_pdf_bytes,
+    encrypt_writer_to_bytes,
+    repair_pdf_bytes,
+    strip_metadata_from_writer,
+)
 
 # Never log document text, file contents, or passwords
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -592,6 +600,97 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         with db.connect() as conn:
             conn.execute("DELETE FROM presets WHERE id = ?", (preset_id,))
         return Response(status_code=204)
+
+    @app.post("/projects/{project_id}/tools/watermark")
+    def watermark_project(
+        project_id: str,
+        text: str = Form(...),
+        opacity: float = Form(default=0.22),
+        angle: float = Form(default=35.0),
+    ) -> Response:
+        from engines.pdf_ops import _build_pdf_writer
+
+        placements, source_lookup = _load_plan_for_engines(project_id)
+        if not placements:
+            raise HTTPException(status_code=400, detail="Add at least one page first.")
+        try:
+            writer = _build_pdf_writer(placements, source_lookup)
+            apply_watermark_to_writer(writer, text=text, opacity=opacity, angle=angle)
+            buf = io.BytesIO()
+            writer.write(buf)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="pdfuse-watermarked.pdf"'},
+        )
+
+    @app.post("/projects/{project_id}/tools/sanitize-metadata")
+    def sanitize_project_metadata(project_id: str) -> Response:
+        from engines.pdf_ops import _build_pdf_writer
+
+        placements, source_lookup = _load_plan_for_engines(project_id)
+        if not placements:
+            raise HTTPException(status_code=400, detail="Add at least one page first.")
+        writer = _build_pdf_writer(placements, source_lookup)
+        strip_metadata_from_writer(writer)
+        buf = io.BytesIO()
+        writer.write(buf)
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="pdfuse-sanitized.pdf"'},
+        )
+
+    @app.post("/projects/{project_id}/tools/protect")
+    def protect_project_pdf(project_id: str, password: str = Form(...)) -> Response:
+        from engines.pdf_ops import _build_pdf_writer
+
+        placements, source_lookup = _load_plan_for_engines(project_id)
+        if not placements:
+            raise HTTPException(status_code=400, detail="Add at least one page first.")
+        try:
+            writer = _build_pdf_writer(placements, source_lookup)
+            encrypted = encrypt_writer_to_bytes(writer, user_password=password)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return Response(
+            content=encrypted,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="pdfuse-protected.pdf"'},
+        )
+
+    @app.post("/tools/compare")
+    async def compare_two_pdfs(
+        left: UploadFile = File(...),
+        right: UploadFile = File(...),
+    ) -> dict[str, Any]:
+        left_data = await left.read()
+        right_data = await right.read()
+        try:
+            return compare_pdf_bytes(left_data, right_data)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Could not compare PDFs: {type(exc).__name__}") from exc
+
+    @app.post("/tools/repair")
+    async def repair_uploaded_pdf(file: UploadFile = File(...)) -> Response:
+        data = await file.read()
+        try:
+            repaired, meta = repair_pdf_bytes(data)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Repair failed: {type(exc).__name__}") from exc
+        return Response(
+            content=repaired,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": 'attachment; filename="pdfuse-repaired.pdf"',
+                "X-PDFuse-Recovered-Pages": str(meta["recovered_pages"]),
+                "X-PDFuse-Input-Pages": str(meta["input_pages"]),
+            },
+        )
 
     @app.post("/jobs", response_model=JobOut, status_code=202)
     def submit_job(payload: JobCreate) -> dict[str, Any]:

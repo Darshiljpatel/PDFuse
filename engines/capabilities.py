@@ -110,11 +110,16 @@ def detect_capabilities() -> dict[str, Any]:
                     else "Optional: install Tesseract + OCRmyPDF locally (or via WSL2) to run OCR on scans"
                 ),
             },
+            "utilities": {
+                "available": bool(has_pypdf and has_pillow),
+                "step": 6,
+                "reason": None,
+            },
             "office_to_pdf": {
-                "available": False,
+                "available": bool(libreoffice),
                 "step": 6,
                 "reason": (
-                    "Scheduled for advanced conversions"
+                    None
                     if libreoffice
                     else "Optional: install LibreOffice locally"
                 ),
