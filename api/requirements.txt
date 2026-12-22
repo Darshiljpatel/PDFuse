@@ -1,0 +1,12 @@
+# PDFuse Step 1 pinned Python dependencies (all free, local, zero-cost)
+# License audit: see ../LICENSES.md
+fastapi==0.115.0
+uvicorn==0.30.6
+pydantic==2.9.2
+python-multipart==0.0.12
+pillow==11.3.0
+pypdf==6.9.2
+pypdfium2==5.16.0
+reportlab==5.1.0
+pytest==8.3.3
+httpx==0.27.2

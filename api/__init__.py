@@ -1,0 +1,1 @@
+"""PDFuse local FastAPI backend."""
