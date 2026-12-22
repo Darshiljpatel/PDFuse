@@ -74,6 +74,11 @@
 - [x] Headless LibreOffice conversion adapter (`engines/utilities.py` — isolated profile, honest setup error when not installed)
 - [x] Full verification: **30 / 30 pytest tests passed**
 
-## Next (In Progress)
+### Step 7 — Optional Local Study Search (SQLite FTS5 + Ollama) (`2026-12-22`)
+- [x] Opt-in cross-workspace SQLite FTS5 index (`POST/DELETE /study/index/{project_id}`) with BM25 ranking & snippets
+- [x] Local study status & Ollama probe (`GET /study/status` hitting `127.0.0.1:11434` only)
+- [x] Page-cited FTS5 search (`POST /study/search`) & grounded local Ollama QA (`POST /study/ask`) that abstains honestly when evidence is missing or Ollama is offline
+- [x] Full verification: **31 / 31 pytest tests passed**
 
-- [ ] **Step 7** — Optional study search (SQLite FTS5 + Ollama local models)
+## Roadmap Status
+All planned milestones (**Steps 1–7**, UI/UX Redesign, and Global UI Consistency Pass) are implemented, verified, and pushed individually to GitHub.

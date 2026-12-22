@@ -52,6 +52,14 @@ from engines.pdf_ops import (
     sanitize_filename,
 )
 from engines.ranges import RangeParseError, parse_named_sections, parse_page_ranges
+from engines.study_ai import (
+    ask_local_ollama,
+    check_ollama_status,
+    get_index_stats,
+    index_project_pages,
+    remove_project_from_index,
+    search_study_index,
+)
 from engines.submission import check_submission_plan
 from engines.utilities import (
     apply_watermark_to_writer,
@@ -691,6 +699,61 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 "X-PDFuse-Input-Pages": str(meta["input_pages"]),
             },
         )
+
+    @app.get("/study/status")
+    def study_status() -> dict[str, Any]:
+        with db.connect() as conn:
+            stats = get_index_stats(conn)
+        return {
+            **stats,
+            "ollama": check_ollama_status(),
+        }
+
+    @app.post("/study/index/{project_id}")
+    def study_index_project(project_id: str) -> dict[str, Any]:
+        placements, source_lookup = _load_plan_for_engines(project_id)
+        texts = extract_project_pages_text(placements, source_lookup)
+        pages_payload = []
+        for idx, (p, txt) in enumerate(zip(placements, texts), start=1):
+            src = source_lookup.get(p["source_id"])
+            pages_payload.append({
+                "page_number": idx,
+                "source_display_name": src["display_name"] if src else "Unknown",
+                "content": txt,
+            })
+        with db.connect() as conn:
+            indexed = index_project_pages(conn, project_id, pages_payload)
+        return {"project_id": project_id, "indexed_pages": indexed}
+
+    @app.delete("/study/index/{project_id}", status_code=204)
+    def study_remove_project(project_id: str) -> Response:
+        with db.connect() as conn:
+            remove_project_from_index(conn, project_id)
+        return Response(status_code=204)
+
+    @app.post("/study/search")
+    def study_search(payload: SearchRequest) -> dict[str, Any]:
+        with db.connect() as conn:
+            hits = search_study_index(conn, payload.query)
+        return {
+            "query": payload.query,
+            "match_count": len(hits),
+            "matches": [
+                {
+                    "project_id": h["project_id"],
+                    "page_number": h["page_number"],
+                    "source_display_name": h["source_display_name"],
+                    "snippet": h["snippet"],
+                }
+                for h in hits
+            ],
+        }
+
+    @app.post("/study/ask")
+    def study_ask(payload: SearchRequest) -> dict[str, Any]:
+        with db.connect() as conn:
+            citations = search_study_index(conn, payload.query, limit=5)
+        return ask_local_ollama(payload.query, citations)
 
     @app.post("/jobs", response_model=JobOut, status_code=202)
     def submit_job(payload: JobCreate) -> dict[str, Any]:

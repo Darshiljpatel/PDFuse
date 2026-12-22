@@ -130,9 +130,13 @@ def detect_capabilities() -> dict[str, Any]:
                 "reason": "Optional: install veraPDF locally" if not verapdf else "Scheduled for advanced release",
             },
             "study_ai_ollama": {
-                "available": False,
+                "available": bool(ollama),
                 "step": 7,
-                "reason": "Optional: install Ollama with a local model" if not ollama else "Scheduled for stretch step",
+                "reason": (
+                    None
+                    if ollama
+                    else "FTS5 study search ready offline; install Ollama locally for AI answers"
+                ),
             },
         },
         "engines": {
