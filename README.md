@@ -2,59 +2,81 @@
 
 A zero-cost, 100% local, offline-ready personal PDF workbench for students.
 
-> **Architecture constraint:** Zero paid APIs, zero cloud OCR, zero subscription services. All document processing runs locally on your machine. Open-source licenses are audited in [LICENSES.md](LICENSES.md).
+Combine PDFs and photos, reorder and clean pages, split by ranges, compress toward exact portal upload limits, search text, and export verified copies — all locally on your laptop with no paid APIs, cloud OCR, or subscriptions.
 
-## Current Status — Step 4 Complete
+## Highlights
 
-- [x] **Step 1 — Organize & Export MVP:** Drop zone, source file list, magic-byte file inspection, thumbnails, drag-and-drop (`dnd-kit`) + keyboard reordering, rotate 90° CW, duplicate (independent `instance_id`), remove, undo/redo, SQLite persistence, immutable source storage, atomic temp-write-then-rename export, second-reader verification, exact byte count display, single localhost origin.
-- [x] **UI/UX Redesign:** Warm-white (`#FDFBF8`) + coral-red (`#F34F4F`) design system, offline bundled Inter Variable font, responsive across desktop/tablet/mobile (`1920×1080` down to `360×800`).
-- [x] **Step 2 — Split, Ranges, Crop, Page Numbers, Image Export, A4 Print Layout, Background Worker & Cancellation**
-- [x] **Step 3 — Submission Checker, Photo Cleanup & Adaptive Byte-Limit Compression**
-- [x] **Step 4 — Page Classification, Search, TXT Export & Optional Local OCR (Tesseract + OCRmyPDF)**
-- [ ] **Step 5 — Windows Packaging, Keyboard Polish, Offline Verification & Error Help**
-- [ ] **Step 6 — Advanced Release (Annotations, Forms, Redaction, LibreOffice Conversions, PDF/A, Compare)**
-- [ ] **Step 7 — Optional Study Search (SQLite FTS + Ollama local models)**
+- **Zero cost & local-only:** Every operation executes on your machine using free, open-source libraries. No files ever leave your device.
+- **Offline-ready core:** Core PDF and image workflows work completely offline after installation, including a locally bundled **Inter Variable** font.
+- **Non-destructive editing:** Original source files stay immutable in local storage. Reordering, rotating, cropping, photo cleanup, and duplicating pages only update the workspace plan.
+- **Verified exports:** Outputs are written atomically, reopened to verify integrity and page count, and report exact decimal byte sizes (plus MiB separately).
+
+## Features
+
+### Available Now
+- **Organize & merge:** Import PDFs, JPG, PNG, and WebP files (validated via magic bytes). Drag-and-drop or keyboard-reorder pages (`Alt+←/→`), rotate 90° clockwise (`R`), duplicate independently, remove (`Del`), reverse order, insert blank A4 pages, and undo/redo.
+- **Split & extract:** Split a workspace by named 1-based page ranges (e.g., `1-3, 5, 7–9`) into a verified ZIP containing separate PDFs and a `manifest.json` mapping output pages back to sources.
+- **Visible crop & page numbers:** Adjust non-destructive crop margins across any rotation and add vector page numbers (`1 / N`, `1, 2, 3`, `Page 1 of N`, with optional skip cover sheet).
+- **Image export & A4 print layout:** Render selected pages to ordered PNG or JPG archives (`72–300 DPI`) or lay out `2`, `4`, or `6` slides per A4 sheet with an optional ruled note margin.
+- **Submission checker & adaptive compression:** Save reusable presets, build safe submission filenames (course, roll number, assignment), flag rotated/small/blank/duplicate pages, and compress toward strict decimal byte limits while comparing tried profiles and keeping digital text searchable.
+- **Photo cleanup:** Non-destructive grayscale, contrast, and shadow reduction with live thumbnail previews (designed to preserve faint pencil marks).
+- **Search, classification & OCR support:** Classify pages (`digital_text`, `image_only_scan`, `mixed`, `blank`), search workspace text with click-to-jump matches, export page-delimited TXT transcripts, and run optional local **Tesseract + OCRmyPDF** when installed.
+- **Background worker & recovery:** Asynchronous local job queue with progress tracking, cooperative cancellation, atomic claiming, and restart recovery that preserves original sources.
+
+### Planned
+- Annotations, fillable AcroForm fields, visual signatures, and true redaction
+- Local Office and format conversions (LibreOffice, DOCX, Excel/CSV tables, PowerPoint)
+- Password protection, best-effort repair, side-by-side compare, and PDF/A validation
+- Optional local AI study search powered by **Ollama**
+
+## Architecture & Tech Stack
+
+- **Frontend (`web/`):** React, TypeScript, Vite, `dnd-kit`, `lucide-react`, bundled `@fontsource-variable/inter`
+- **Backend (`api/`):** FastAPI, Pydantic, Uvicorn, SQLite, single local background worker
+- **Engines (`engines/`):** `pypdf`, `pypdfium2`, `Pillow`, `reportlab` (zero AGPL dependencies in the core stack)
+- **Single local origin:** FastAPI serves the built UI (`web/dist`) and REST API together on `http://127.0.0.1:8000`
 
 ## Folder Layout
 
-- `web/` — React + TypeScript + Vite UI (built to `web/dist` and served by FastAPI on one origin)
-- `api/` — FastAPI server, Pydantic schemas, SQLite storage, pinned `requirements.txt`
-- `engines/` — Local capability detector and PDF/image processing adapters
-- `fixtures/` — Synthetic test fixture generator (`fixtures/generated/`)
-- `tests/` — Automated pytest unit & integration tests
-- `scripts/` — PowerShell scripts: `setup.ps1`, `start.ps1`, `test.ps1`
+```text
+web/        React + TypeScript + Vite workbench UI
+api/        FastAPI server, SQLite persistence, schemas, local worker
+engines/    PDF, image, range, compression, submission, OCR & capability adapters
+fixtures/   Synthetic test fixture generator
+tests/      Automated pytest unit and integration test suites
+scripts/    Windows PowerShell setup, start, and test scripts
+```
 
-## Windows Commands
+## Quick Start (Windows)
 
 ```powershell
-# First-time setup (creates .venv, installs pinned Python + npm deps, builds UI)
+# 1. First-time setup (creates .venv, installs pinned Python & npm deps, builds UI)
 .\scripts\setup.ps1
 
-# Start PDFuse locally on http://127.0.0.1:8000
+# 2. Start PDFuse locally on http://127.0.0.1:8000
 .\scripts\start.ps1
 
-# Run automated tests and verify frontend production build
+# 3. Run automated tests and verify frontend production build
 .\scripts\test.ps1
 ```
 
-## Step 1 Verification Results (2026-12-22)
+## Optional Local Engines
 
-- **Python tests (`pytest -v`):** **7 / 7 passed** in `2.57s`
-  - Magic-byte sniffing (`PDF`, `JPEG`, `PNG`, `WebP`, rejects disguised text)
-  - Filename sanitization (Windows forbidden chars, path traversal `..`, Unicode names)
-  - Rotation normalization (multiple-of-90° clockwise validation)
-  - `GET /capabilities` reports `zero_cost_local: true`, `offline_core_ready: true` with missing optional engines cleanly non-blocking
-  - Corrupt file skipped with per-file error without blocking valid uploads
-  - **Section 04 5-page acceptance scenario:** 3-page searchable report + 2 photos → remove page 2 → duplicate photo 1 and rotate only its copy 90° CW → verified **5 pages**, report page 1 & 3 searchable text preserved, page 2 marker absent, original landscape photo unchanged while rotated duplicate is portrait (confirmed via both `pypdf` and `pypdfium2`), stale revision returns `409`, idempotent `POST /jobs` returns existing job, downloaded `Content-Length` matches exact byte count, original source SHA-256 checksums untouched
-  - Duplicate source filenames remain distinct by source ID
-- **Frontend production build (`npm run build`):** Passed (`tsc -b && vite build`, `214.83 kB` JS / `68.30 kB` gzip, `9.63 kB` CSS)
-- **Single-origin smoke test:** Served `http://127.0.0.1:8765/` (`200 OK`, `text/html`) and `/capabilities` (`200 OK`)
+Core PDF organizing, splitting, image export, A4 layouts, photo cleanup, compression, page classification, and text search work without any external installs. Optional tools enhance extra workflows automatically when installed locally:
 
-## Known Limits & Notes (Step 1)
+- **Tesseract + OCRmyPDF:** Offline OCR on scanned PDFs (native Windows install or WSL2)
+- **LibreOffice:** Local Office-to-PDF conversions *(planned)*
+- **veraPDF:** PDF/A validation *(planned)*
+- **Ollama:** Local models for optional study assistant features *(planned)*
 
-- Password-protected PDFs are not yet unlocked (scheduled for advanced release).
-- Export currently runs synchronously inside `POST /jobs` (single local background worker + cancellation come in Step 2).
-- Optional external engines (Tesseract, OCRmyPDF, LibreOffice, veraPDF, Ollama) are not installed on this laptop yet; core merging/organizing/exporting works 100% offline without them.
-- `pypdfium2` was upgraded from yanked `4.30.1` to `5.16.0` (avoiding upstream text-extraction regression `crbug.com/387277993`).
-- `npm install` reported 2 audit advisories (1 moderate, 1 critical — not fixed with `--force` to avoid breaking Vite 5; review before any redistribution).
-- No Playwright browser tests yet (unit + API + dual-reader PDF verification are complete; Playwright E2E planned later).
+## Documentation
+
+- [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — UI tokens, typography, layout rules, and reusable components
+- [LICENSES.md](LICENSES.md) — Open-source license audit for all dependencies and optional engines
+- [PROGRESS.md](PROGRESS.md) — Detailed development log and verification history
+
+## Privacy & Security Defaults
+
+- Server binds strictly to `127.0.0.1` with localhost origin validation on mutating requests.
+- Uploaded files are sniffed by magic bytes, capped for size/page/pixel safety, and stored with random IDs.
+- Document text, contents, and passwords are never written to logs.
