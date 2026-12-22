@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Frontend
+web/node_modules/
+web/dist/
+*.log
+
+# Local app data & temp outputs (never commit user documents)
+data/
+tmp/
+*.db
+*.db-shm
+*.db-wal
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
