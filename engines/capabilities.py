@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,11 @@ def _find_exe(name: str, windows_fallbacks: list[str] | None = None) -> str | No
     found = shutil.which(name)
     if found:
         return found
+    venv_dir = Path(sys.executable).parent
+    for suffix in (".exe", ""):
+        venv_candidate = venv_dir / f"{name}{suffix}"
+        if venv_candidate.is_file():
+            return str(venv_candidate)
     for candidate in windows_fallbacks or []:
         if Path(candidate).is_file():
             return candidate

@@ -10,6 +10,7 @@ import csv
 import io
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -221,12 +222,19 @@ def search_project_text(
 
 
 def find_ocr_binaries() -> tuple[str | None, str | None]:
+    venv_dir = Path(sys.executable).parent
     tesseract = shutil.which("tesseract") or (
         r"C:\Program Files\Tesseract-OCR\tesseract.exe"
         if Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe").is_file()
         else None
     )
     ocrmypdf = shutil.which("ocrmypdf")
+    if not ocrmypdf:
+        for suffix in (".exe", ""):
+            cand = venv_dir / f"ocrmypdf{suffix}"
+            if cand.is_file():
+                ocrmypdf = str(cand)
+                break
     return tesseract, ocrmypdf
 
 
