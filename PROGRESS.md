@@ -58,8 +58,14 @@
 - [x] Documented single source of truth in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
 - [x] Verified computed `fontFamily` (`Inter Variable`), `overflow=False`, and `0` console errors across Home, Merge, Compress, OCR (`1366×840`), and mobile Workspace (`390×844`)
 
-## Next (Paused — Awaiting Go-Ahead)
+### Step 5 — Core Release Polish, Help Screen & Offline Verification (`2026-12-22`)
+- [x] Added Windows environment doctor script (`scripts/check.ps1`)
+- [x] Added global keyboard shortcuts (`Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z`, `?`, `Esc`)
+- [x] Added accessible `HelpModal` matching [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), wired from `SettingsMenu` and `?`
+- [x] Verified built `web/dist` contains zero external CDN references and bundles offline Inter Variable `.woff2` fonts
+- [x] Verified all PowerShell launcher/setup/test/check scripts exist & **27 / 27 pytest tests passed**
 
-- [ ] **Step 5** — Windows packaging, keyboard polish, offline verification & help screen
-- [ ] **Step 6** — Advanced release (editor/annotations, forms, redaction, LibreOffice conversions, PDF/A, compare)
-- [ ] **Step 7** — Optional study search (SQLite FTS + Ollama local models)
+## Next (In Progress)
+
+- [ ] **Step 6** — Advanced release (watermarks, metadata removal, password protect/unlock, best-effort repair, text compare, optional LibreOffice/PDF/A adapters)
+- [ ] **Step 7** — Optional study search (SQLite FTS5 + Ollama local models)

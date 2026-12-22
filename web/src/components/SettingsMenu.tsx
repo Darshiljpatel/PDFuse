@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Settings, X } from "lucide-react";
+import { Check, HelpCircle, Settings, X } from "lucide-react";
 import type { Capabilities } from "../types";
 
 interface SettingsMenuProps {
   capabilities: Capabilities | null;
+  onOpenHelp: () => void;
 }
 
-export function SettingsMenu({ capabilities }: SettingsMenuProps) {
+export function SettingsMenu({ capabilities, onOpenHelp }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,6 +76,17 @@ export function SettingsMenu({ capabilities }: SettingsMenuProps) {
               ))
             )}
           </div>
+          <button
+            type="button"
+            className="ghost-btn ghost-btn--full"
+            style={{ marginTop: 12 }}
+            onClick={() => {
+              setOpen(false);
+              onOpenHelp();
+            }}
+          >
+            <HelpCircle size={15} /> Help &amp; shortcuts (?)
+          </button>
         </div>
       )}
     </div>

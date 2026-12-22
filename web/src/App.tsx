@@ -22,6 +22,7 @@ import {
   uploadSources,
 } from "./api";
 import { AllToolsView } from "./components/AllToolsView";
+import { HelpModal } from "./components/HelpModal";
 import { Navbar } from "./components/Navbar";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { QuickTools } from "./components/QuickTools";
@@ -57,6 +58,7 @@ const STORAGE_PROJECT_KEY = "pdfuse.activeProjectId";
 export function App() {
   const [view, setView] = useState<AppView>("home");
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);
   const [loadingRecents, setLoadingRecents] = useState(true);
@@ -764,9 +766,45 @@ export function App() {
     setView(next);
   };
 
+  // Global keyboard shortcuts (Ctrl+Z Undo, Ctrl+Y / Ctrl+Shift+Z Redo, ? Help)
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const typing = tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable;
+      if (typing) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (view === "workspace" && past.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))
+      ) {
+        if (view === "workspace" && future.length > 0) {
+          e.preventDefault();
+          handleRedo();
+        }
+      } else if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [future.length, handleRedo, handleUndo, past.length, view]);
+
   return (
     <div className="app-root">
-      <Navbar activeView={view} onNavigate={handleNavigate} capabilities={capabilities} />
+      <Navbar
+        activeView={view}
+        onNavigate={handleNavigate}
+        capabilities={capabilities}
+        onOpenHelp={() => setHelpOpen(true)}
+      />
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {notice && (
         <div className={`toast-bar toast-bar--${notice.kind}`} role="status">

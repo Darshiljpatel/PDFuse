@@ -7,9 +7,10 @@ interface NavbarProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
   capabilities: Capabilities | null;
+  onOpenHelp: () => void;
 }
 
-export function Navbar({ activeView, onNavigate, capabilities }: NavbarProps) {
+export function Navbar({ activeView, onNavigate, capabilities, onOpenHelp }: NavbarProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement | null>(null);
 
@@ -61,7 +62,7 @@ export function Navbar({ activeView, onNavigate, capabilities }: NavbarProps) {
         </div>
 
         <div className="navbar__right">
-          <SettingsMenu capabilities={capabilities} />
+          <SettingsMenu capabilities={capabilities} onOpenHelp={onOpenHelp} />
 
           <div className="popover-wrap" ref={profileRef}>
             <button
